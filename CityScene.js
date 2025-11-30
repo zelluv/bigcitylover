@@ -7,8 +7,8 @@ class CityScene extends Phaser.Scene {
     }
     
     create() {
-        // Set background color
-        this.cameras.main.setBackgroundColor('#f0f0f0');
+        // Create gradient background
+        this.createGradientBackground();
         
         // Initialize parallax camera
         this.parallaxCamera = new ParallaxCamera(this, {
@@ -54,6 +54,60 @@ class CityScene extends Phaser.Scene {
         
         // Initial render
         this.parallaxCamera.updateLayers();
+    }
+    
+    /**
+     * Create a vertical gradient background
+     */
+    createGradientBackground() {
+        const width = this.cameras.main.width;
+        const height = this.cameras.main.height * 10; // Make it tall enough
+        
+        // Create a render texture for the gradient
+        const gradientTexture = this.add.graphics();
+        gradientTexture.setDepth(-1000); // Behind everything
+        
+        // Define gradient stops (color and position as percentage of height)
+        const gradientStops = [
+            { pos: 0.0, color: { r: 20, g: 30, b: 80 } },      // Dark blue at top
+            { pos: 0.2, color: { r: 40, g: 50, b: 120 } },     // Medium blue
+            { pos: 0.4, color: { r: 80, g: 70, b: 140 } },     // Blue-purple
+            { pos: 0.6, color: { r: 160, g: 120, b: 180 } },   // Light purple
+            { pos: 0.75, color: { r: 220, g: 160, b: 100 } },  // Ochre orange
+            { pos: 0.9, color: { r: 255, g: 240, b: 200 } },   // Light orange-yellow
+            { pos: 1.0, color: { r: 255, g: 250, b: 229 } }    // Light yellow (#fffae5)
+        ];
+        
+        // Draw the gradient by drawing many horizontal lines
+        for (let y = 0; y < height; y++) {
+            const normalizedY = y / height;
+            
+            // Find which gradient segment we're in
+            let color;
+            for (let i = 0; i < gradientStops.length - 1; i++) {
+                const stop1 = gradientStops[i];
+                const stop2 = gradientStops[i + 1];
+                
+                if (normalizedY >= stop1.pos && normalizedY <= stop2.pos) {
+                    // Interpolate between the two colors
+                    const segmentProgress = (normalizedY - stop1.pos) / (stop2.pos - stop1.pos);
+                    color = {
+                        r: Math.round(stop1.color.r + (stop2.color.r - stop1.color.r) * segmentProgress),
+                        g: Math.round(stop1.color.g + (stop2.color.g - stop1.color.g) * segmentProgress),
+                        b: Math.round(stop1.color.b + (stop2.color.b - stop1.color.b) * segmentProgress)
+                    };
+                    break;
+                }
+            }
+            
+            if (color) {
+                gradientTexture.fillStyle(Phaser.Display.Color.GetColor(color.r, color.g, color.b), 1);
+                gradientTexture.fillRect(-width * 5, y - height * 0.8, width * 10, 1);
+            }
+        }
+        
+        // Store reference for potential updates
+        this.gradientBackground = gradientTexture;
     }
     
     /**
